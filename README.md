@@ -16,7 +16,11 @@ The connector is an element template on top of Camunda's own REST connector. You
 - **Web Modeler:** import the element template from the [Camunda Marketplace](https://marketplace.camunda.com) or upload the JSON file to your project, and publish it.
 - **Desktop Modeler:** put the JSON file into the folder `resources/element-templates` of the Modeler, or `.camunda/element-templates` next to your process, and restart the Modeler.
 
-It works with Camunda 8.9 and later.
+| Camunda version | Tested |
+|---|---|
+| 8.9 | yes, in CI |
+| 8.10 | yes, in CI |
+| 8.8 and earlier | not supported |
 
 ## Configure
 
@@ -40,6 +44,8 @@ You can change the names in the field **Result expression**.
 ## Run a task and wait
 
 A task takes from ten seconds to many minutes, so **Run a task** returns at once. The process in `bpmn/` does the waiting:
+
+![Goal given, run a task, wait 5 seconds, get the task, and back while it is running](images/process.png)
 
 1. Deploy `automatio-run-task-and-wait.bpmn`.
 2. Add a call activity to your own process with the process ID `automatio-run-task-and-wait`.
