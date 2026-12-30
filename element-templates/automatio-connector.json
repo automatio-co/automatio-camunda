@@ -1,0 +1,674 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "Automatio Connector",
+  "id": "ai.automatio.connector.v1",
+  "version": 1,
+  "description": "Give an AI agent a goal, search the web, read a page or take a screenshot",
+  "keywords": [
+    "Automatio",
+    "AI agent",
+    "web search",
+    "read page",
+    "screenshot"
+  ],
+  "documentationRef": "https://github.com/automatio-co/automatio-camunda/blob/main/README.md",
+  "category": {
+    "id": "connectors",
+    "name": "Connectors"
+  },
+  "appliesTo": [
+    "bpmn:Task"
+  ],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "engines": {
+    "camunda": "^8.9"
+  },
+  "groups": [
+    {
+      "id": "operation",
+      "label": "Operation"
+    },
+    {
+      "id": "authentication",
+      "label": "Authentication"
+    },
+    {
+      "id": "request",
+      "label": "Request"
+    },
+    {
+      "id": "output",
+      "label": "Output mapping"
+    },
+    {
+      "id": "error",
+      "label": "Error handling"
+    },
+    {
+      "id": "retries",
+      "label": "Retries"
+    }
+  ],
+  "properties": [
+    {
+      "type": "Hidden",
+      "binding": {
+        "property": "type",
+        "type": "zeebe:taskDefinition"
+      },
+      "value": "io.camunda:http-json:1"
+    },
+    {
+      "id": "operation",
+      "label": "Operation",
+      "group": "operation",
+      "type": "Dropdown",
+      "value": "runTask",
+      "choices": [
+        {
+          "name": "Run a task",
+          "value": "runTask"
+        },
+        {
+          "name": "Get a task",
+          "value": "getTask"
+        },
+        {
+          "name": "Search the web",
+          "value": "searchWeb"
+        },
+        {
+          "name": "Read a page",
+          "value": "readPage"
+        },
+        {
+          "name": "Take a screenshot",
+          "value": "screenshot"
+        }
+      ],
+      "binding": {
+        "name": "automatio.operation",
+        "type": "zeebe:input"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "authentication.type",
+        "type": "zeebe:input"
+      },
+      "value": "bearer"
+    },
+    {
+      "id": "apiKey",
+      "label": "Automatio API key",
+      "group": "authentication",
+      "type": "String",
+      "feel": "optional",
+      "description": "Keep the key in a connector secret. Create it at automatio.ai/integrations?tab=api-keys",
+      "value": "{{secrets.AUTOMATIO_API_KEY}}",
+      "binding": {
+        "name": "authentication.token",
+        "type": "zeebe:input"
+      },
+      "constraints": {
+        "notEmpty": true
+      }
+    },
+    {
+      "id": "goal",
+      "label": "Goal",
+      "description": "What the agent should do, in plain words",
+      "group": "request",
+      "type": "Text",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.goal",
+        "type": "zeebe:input"
+      },
+      "constraints": {
+        "notEmpty": true
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "conversationId",
+      "label": "Continue a task",
+      "description": "Job ID of an earlier task, to continue its conversation",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.conversationId",
+        "type": "zeebe:input"
+      },
+      "optional": true,
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "model",
+      "label": "Model",
+      "description": "A model ID from automatio.ai/api/v1/catalog. Empty: the default model of the key's owner",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.model",
+        "type": "zeebe:input"
+      },
+      "optional": true,
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "jobId",
+      "label": "Job ID",
+      "description": "The result automatioJobId of Run a task",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.jobId",
+        "type": "zeebe:input"
+      },
+      "value": "=automatioJobId",
+      "constraints": {
+        "notEmpty": true
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "getTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "query",
+      "label": "Search for",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.query",
+        "type": "zeebe:input"
+      },
+      "constraints": {
+        "notEmpty": true
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "country",
+      "label": "Country",
+      "description": "Two-letter code, for a local search",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.country",
+        "type": "zeebe:input"
+      },
+      "optional": true,
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "description": "Two-letter code of the results",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.language",
+        "type": "zeebe:input"
+      },
+      "optional": true,
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "url",
+      "label": "Page address",
+      "group": "request",
+      "type": "String",
+      "feel": "optional",
+      "binding": {
+        "name": "automatio.url",
+        "type": "zeebe:input"
+      },
+      "constraints": {
+        "notEmpty": true
+      },
+      "condition": {
+        "property": "operation",
+        "oneOf": [
+          "readPage",
+          "screenshot"
+        ],
+        "type": "simple"
+      }
+    },
+    {
+      "id": "device",
+      "label": "Device",
+      "group": "request",
+      "type": "Dropdown",
+      "value": "desktop",
+      "choices": [
+        {
+          "name": "Desktop",
+          "value": "desktop"
+        },
+        {
+          "name": "Tablet",
+          "value": "tablet"
+        },
+        {
+          "name": "Mobile",
+          "value": "mobile"
+        }
+      ],
+      "binding": {
+        "name": "automatio.device",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "fullPage",
+      "label": "Whole page",
+      "description": "Instead of the visible part",
+      "group": "request",
+      "type": "Boolean",
+      "value": false,
+      "feel": "static",
+      "binding": {
+        "name": "automatio.fullPage",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "value": "POST",
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "value": "https://automatio.ai/api/v1/agent",
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "body",
+        "type": "zeebe:input"
+      },
+      "value": "=context merge([{goal: automatio.goal, idempotencyKey: \"camunda-\" + uuid()}, if automatio.conversationId = null or automatio.conversationId = \"\" then {} else {conversationId: automatio.conversationId}, if automatio.model = null or automatio.model = \"\" then {} else {model: automatio.model}])",
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "value": "GET",
+      "condition": {
+        "property": "operation",
+        "equals": "getTask",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "value": "=\"https://automatio.ai/api/v1/agent/\" + automatio.jobId",
+      "condition": {
+        "property": "operation",
+        "equals": "getTask",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "value": "POST",
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "value": "https://automatio.ai/api/v1/tools/web_search",
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "body",
+        "type": "zeebe:input"
+      },
+      "value": "=context merge([{query: automatio.query}, if automatio.country = null or automatio.country = \"\" then {} else {country: automatio.country}, if automatio.language = null or automatio.language = \"\" then {} else {language: automatio.language}])",
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "value": "POST",
+      "condition": {
+        "property": "operation",
+        "equals": "readPage",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "value": "https://automatio.ai/api/v1/tools/web_read_url",
+      "condition": {
+        "property": "operation",
+        "equals": "readPage",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "body",
+        "type": "zeebe:input"
+      },
+      "value": "={url: automatio.url}",
+      "condition": {
+        "property": "operation",
+        "equals": "readPage",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "value": "POST",
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "value": "https://automatio.ai/api/v1/tools/web_screenshot",
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "body",
+        "type": "zeebe:input"
+      },
+      "value": "=context merge([{url: automatio.url, device: automatio.device}, if automatio.fullPage = true then {fullPage: true} else {}])",
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "connectionTimeoutInSeconds",
+        "type": "zeebe:input"
+      },
+      "value": "20"
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "name": "readTimeoutInSeconds",
+        "type": "zeebe:input"
+      },
+      "value": "120"
+    },
+    {
+      "id": "resultVariable",
+      "label": "Result variable",
+      "description": "Variable that gets the whole response",
+      "group": "output",
+      "type": "String",
+      "binding": {
+        "key": "resultVariable",
+        "type": "zeebe:taskHeader"
+      },
+      "optional": true
+    },
+    {
+      "id": "resultExpression_runTask",
+      "label": "Result expression",
+      "group": "output",
+      "type": "Text",
+      "feel": "required",
+      "value": "={\n  automatioJobId: response.body.jobId,\n  automatioStatus: response.body.status\n}",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "runTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "resultExpression_getTask",
+      "label": "Result expression",
+      "group": "output",
+      "type": "Text",
+      "feel": "required",
+      "value": "={\n  automatioStatus: response.body.status,\n  automatioResult: response.body.result,\n  automatioQuestion: response.body.awaitingInput,\n  automatioCredits: response.body.creditsSpent\n}",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "getTask",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "resultExpression_searchWeb",
+      "label": "Result expression",
+      "group": "output",
+      "type": "Text",
+      "feel": "required",
+      "value": "={\n  searchResults: response.body.data.results\n}",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "searchWeb",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "resultExpression_readPage",
+      "label": "Result expression",
+      "group": "output",
+      "type": "Text",
+      "feel": "required",
+      "value": "={\n  pageTitle: response.body.data.title,\n  pageText: response.body.data.content\n}",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "readPage",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "resultExpression_screenshot",
+      "label": "Result expression",
+      "group": "output",
+      "type": "Text",
+      "feel": "required",
+      "value": "={\n  screenshotUrl: response.body.data.screenshotUrl,\n  screenshotExpiresAt: response.body.data.expiresAt\n}",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "condition": {
+        "property": "operation",
+        "equals": "screenshot",
+        "type": "simple"
+      }
+    },
+    {
+      "id": "errorExpression",
+      "label": "Error expression",
+      "group": "error",
+      "type": "Text",
+      "feel": "required",
+      "value": "=if list contains([\"400\", \"401\", \"402\", \"403\", \"404\", \"409\"], string(error.code))\nthen jobError(\"Automatio (\" + string(error.code) + \"): \" + (if error.variables.response.body.error = null then error.message else error.variables.response.body.error), {}, 0)\nelse null",
+      "binding": {
+        "key": "errorExpression",
+        "type": "zeebe:taskHeader"
+      }
+    },
+    {
+      "id": "retryCount",
+      "label": "Retries",
+      "group": "retries",
+      "type": "String",
+      "feel": "optional",
+      "value": "3",
+      "binding": {
+        "property": "retries",
+        "type": "zeebe:taskDefinition"
+      }
+    },
+    {
+      "id": "retryBackoff",
+      "label": "Retry backoff",
+      "group": "retries",
+      "type": "String",
+      "value": "PT10S",
+      "binding": {
+        "key": "retryBackoff",
+        "type": "zeebe:taskHeader"
+      }
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "key": "elementTemplateId",
+        "type": "zeebe:taskHeader"
+      },
+      "value": "ai.automatio.connector.v1",
+      "id": "id"
+    },
+    {
+      "type": "Hidden",
+      "binding": {
+        "key": "elementTemplateVersion",
+        "type": "zeebe:taskHeader"
+      },
+      "value": "1",
+      "id": "version"
+    }
+  ],
+  "icon": {
+    "contents": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYwIDUyIDM5NiAzOTYiIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkF1dG9tYXRpbyI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImwiIHgxPSIyNzAiIHkxPSIxMDUiIHgyPSIxMjAiIHkyPSIzOTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDNmM2ZmIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiNhOWI4ZmYiLz48c3RvcCBvZmZzZXQ9Ii42OCIgc3RvcC1jb2xvcj0iIzlhM2RmYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhMDBmNSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iciIgeDE9IjI5MCIgeTE9IjE0MCIgeDI9IjQxMCIgeTI9IjM5NSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1YTBjZjUiLz48c3RvcCBvZmZzZXQ9Ii4zOCIgc3RvcC1jb2xvcj0iI2YwMWZlNiIvPjxzdG9wIG9mZnNldD0iLjciIHN0b3AtY29sb3I9IiNmZjhjYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmM3YTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9InVybCgjcikiIGQ9Ik0zMDIgMTE4IDMwOCAxMjcgNDQyIDM4MGM1IDEwLTIgMTktMTIgMTloLTU4Yy0xMiAwLTIyLTYtMjgtMTdsLTg0LTE2MC04LTZ6Ii8+CiAgPHBhdGggZmlsbD0idXJsKCNsKSIgZD0iTTI0MyAxMDBoMzBjMTUgMCAyOCA5IDM1IDI3TDE3MiAzODJjLTYgMTEtMTYgMTctMjggMTdIODRjLTEwIDAtMTYtOS0xMS0xOUwyMDcgMTIyYzctMTQgMjAtMjIgMzYtMjJ6Ii8+Cjwvc3ZnPgo="
+  }
+}

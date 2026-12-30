@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_automatio" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:process id="automatio-run-task-and-wait" name="Run an Automatio task and wait" isExecutable="true">
+    <bpmn:documentation>Needs the variable goal. Ends with automatioResult. Call it from your own process with a call activity.</bpmn:documentation>
+    <bpmn:startEvent id="Start" name="Goal given">
+      <bpmn:outgoing>Flow_start</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="RunTask" name="Run a task" zeebe:modelerTemplate="ai.automatio.connector.v1" zeebe:modelerTemplateVersion="1" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYwIDUyIDM5NiAzOTYiIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkF1dG9tYXRpbyI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImwiIHgxPSIyNzAiIHkxPSIxMDUiIHgyPSIxMjAiIHkyPSIzOTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDNmM2ZmIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiNhOWI4ZmYiLz48c3RvcCBvZmZzZXQ9Ii42OCIgc3RvcC1jb2xvcj0iIzlhM2RmYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhMDBmNSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iciIgeDE9IjI5MCIgeTE9IjE0MCIgeDI9IjQxMCIgeTI9IjM5NSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1YTBjZjUiLz48c3RvcCBvZmZzZXQ9Ii4zOCIgc3RvcC1jb2xvcj0iI2YwMWZlNiIvPjxzdG9wIG9mZnNldD0iLjciIHN0b3AtY29sb3I9IiNmZjhjYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmM3YTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9InVybCgjcikiIGQ9Ik0zMDIgMTE4IDMwOCAxMjcgNDQyIDM4MGM1IDEwLTIgMTktMTIgMTloLTU4Yy0xMiAwLTIyLTYtMjgtMTdsLTg0LTE2MC04LTZ6Ii8+CiAgPHBhdGggZmlsbD0idXJsKCNsKSIgZD0iTTI0MyAxMDBoMzBjMTUgMCAyOCA5IDM1IDI3TDE3MiAzODJjLTYgMTEtMTYgMTctMjggMTdIODRjLTEwIDAtMTYtOS0xMS0xOUwyMDcgMTIyYzctMTQgMjAtMjIgMzYtMjJ6Ii8+Cjwvc3ZnPgo=">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="runTask" target="automatio.operation" />
+          <zeebe:input source="bearer" target="authentication.type" />
+          <zeebe:input source="{{secrets.AUTOMATIO_API_KEY}}" target="authentication.token" />
+          <zeebe:input source="=goal" target="automatio.goal" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="https://automatio.ai/api/v1/agent" target="url" />
+          <zeebe:input source="=context merge([{goal: automatio.goal, idempotencyKey: &quot;camunda-&quot; + uuid()}, if automatio.conversationId = null or automatio.conversationId = &quot;&quot; then {} else {conversationId: automatio.conversationId}, if automatio.model = null or automatio.model = &quot;&quot; then {} else {model: automatio.model}])" target="body" />
+          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="120" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={&#10;  automatioJobId: response.body.jobId,&#10;  automatioStatus: response.body.status&#10;}" />
+          <zeebe:header key="errorExpression" value="=if list contains([&quot;400&quot;, &quot;401&quot;, &quot;402&quot;, &quot;403&quot;, &quot;404&quot;, &quot;409&quot;], string(error.code))&#10;then jobError(&quot;Automatio (&quot; + string(error.code) + &quot;): &quot; + (if error.variables.response.body.error = null then error.message else error.variables.response.body.error), {}, 0)&#10;else null" />
+          <zeebe:header key="retryBackoff" value="PT10S" />
+          <zeebe:header key="elementTemplateId" value="ai.automatio.connector.v1" />
+          <zeebe:header key="elementTemplateVersion" value="1" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start</bpmn:incoming>
+      <bpmn:outgoing>Flow_started</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Wait" name="5 seconds">
+      <bpmn:incoming>Flow_started</bpmn:incoming>
+      <bpmn:incoming>Flow_again</bpmn:incoming>
+      <bpmn:outgoing>Flow_waited</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="WaitTimer"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT5S</bpmn:timeDuration></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="GetTask" name="Get the task" zeebe:modelerTemplate="ai.automatio.connector.v1" zeebe:modelerTemplateVersion="1" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYwIDUyIDM5NiAzOTYiIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkF1dG9tYXRpbyI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImwiIHgxPSIyNzAiIHkxPSIxMDUiIHgyPSIxMjAiIHkyPSIzOTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDNmM2ZmIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiNhOWI4ZmYiLz48c3RvcCBvZmZzZXQ9Ii42OCIgc3RvcC1jb2xvcj0iIzlhM2RmYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhMDBmNSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iciIgeDE9IjI5MCIgeTE9IjE0MCIgeDI9IjQxMCIgeTI9IjM5NSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1YTBjZjUiLz48c3RvcCBvZmZzZXQ9Ii4zOCIgc3RvcC1jb2xvcj0iI2YwMWZlNiIvPjxzdG9wIG9mZnNldD0iLjciIHN0b3AtY29sb3I9IiNmZjhjYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmM3YTYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9InVybCgjcikiIGQ9Ik0zMDIgMTE4IDMwOCAxMjcgNDQyIDM4MGM1IDEwLTIgMTktMTIgMTloLTU4Yy0xMiAwLTIyLTYtMjgtMTdsLTg0LTE2MC04LTZ6Ii8+CiAgPHBhdGggZmlsbD0idXJsKCNsKSIgZD0iTTI0MyAxMDBoMzBjMTUgMCAyOCA5IDM1IDI3TDE3MiAzODJjLTYgMTEtMTYgMTctMjggMTdIODRjLTEwIDAtMTYtOS0xMS0xOUwyMDcgMTIyYzctMTQgMjAtMjIgMzYtMjJ6Ii8+Cjwvc3ZnPgo=">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="getTask" target="automatio.operation" />
+          <zeebe:input source="bearer" target="authentication.type" />
+          <zeebe:input source="{{secrets.AUTOMATIO_API_KEY}}" target="authentication.token" />
+          <zeebe:input source="=automatioJobId" target="automatio.jobId" />
+          <zeebe:input source="GET" target="method" />
+          <zeebe:input source="=&quot;https://automatio.ai/api/v1/agent/&quot; + automatio.jobId" target="url" />
+          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="120" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={&#10;  automatioStatus: response.body.status,&#10;  automatioResult: response.body.result,&#10;  automatioQuestion: response.body.awaitingInput,&#10;  automatioCredits: response.body.creditsSpent&#10;}" />
+          <zeebe:header key="errorExpression" value="=if list contains([&quot;400&quot;, &quot;401&quot;, &quot;402&quot;, &quot;403&quot;, &quot;404&quot;, &quot;409&quot;], string(error.code))&#10;then jobError(&quot;Automatio (&quot; + string(error.code) + &quot;): &quot; + (if error.variables.response.body.error = null then error.message else error.variables.response.body.error), {}, 0)&#10;else null" />
+          <zeebe:header key="retryBackoff" value="PT10S" />
+          <zeebe:header key="elementTemplateId" value="ai.automatio.connector.v1" />
+          <zeebe:header key="elementTemplateVersion" value="1" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waited</bpmn:incoming>
+      <bpmn:outgoing>Flow_got</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_status" name="Status?" default="Flow_other">
+      <bpmn:incoming>Flow_got</bpmn:incoming>
+      <bpmn:outgoing>Flow_again</bpmn:outgoing>
+      <bpmn:outgoing>Flow_done</bpmn:outgoing>
+      <bpmn:outgoing>Flow_other</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Done" name="Result ready">
+      <bpmn:incoming>Flow_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="NotDone" name="Task not completed">
+      <bpmn:incoming>Flow_other</bpmn:incoming>
+      <bpmn:errorEventDefinition id="NotDoneError" errorRef="Error_notCompleted" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start" sourceRef="Start" targetRef="RunTask" />
+    <bpmn:sequenceFlow id="Flow_started" sourceRef="RunTask" targetRef="Wait" />
+    <bpmn:sequenceFlow id="Flow_waited" sourceRef="Wait" targetRef="GetTask" />
+    <bpmn:sequenceFlow id="Flow_got" sourceRef="GetTask" targetRef="Gateway_status" />
+    <bpmn:sequenceFlow id="Flow_again" name="running" sourceRef="Gateway_status" targetRef="Wait"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=automatioStatus = "running"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_done" name="completed" sourceRef="Gateway_status" targetRef="Done"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=automatioStatus = "completed"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_other" name="question, failed or cancelled" sourceRef="Gateway_status" targetRef="NotDone" />
+  </bpmn:process>
+  <bpmn:error id="Error_notCompleted" name="Automatio task not completed" errorCode="AUTOMATIO_NOT_COMPLETED" />
+  <bpmndi:BPMNDiagram id="Diagram">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="automatio-run-task-and-wait">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="152" y="162" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="141" y="205" width="59" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RunTask_di" bpmnElement="RunTask"><dc:Bounds x="240" y="140" width="100" height="80" /><bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Wait_di" bpmnElement="Wait"><dc:Bounds x="392" y="162" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="383" y="205" width="54" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GetTask_di" bpmnElement="GetTask"><dc:Bounds x="480" y="140" width="100" height="80" /><bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_status_di" bpmnElement="Gateway_status" isMarkerVisible="true"><dc:Bounds x="635" y="155" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="698" y="158" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Done_di" bpmnElement="Done"><dc:Bounds x="802" y="162" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="788" y="205" width="65" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NotDone_di" bpmnElement="NotDone"><dc:Bounds x="802" y="262" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="770" y="305" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_start_di" bpmnElement="Flow_start"><di:waypoint x="188" y="180" /><di:waypoint x="240" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_started_di" bpmnElement="Flow_started"><di:waypoint x="340" y="180" /><di:waypoint x="392" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_waited_di" bpmnElement="Flow_waited"><di:waypoint x="428" y="180" /><di:waypoint x="480" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_got_di" bpmnElement="Flow_got"><di:waypoint x="580" y="180" /><di:waypoint x="635" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_again_di" bpmnElement="Flow_again"><di:waypoint x="660" y="155" /><di:waypoint x="660" y="90" /><di:waypoint x="410" y="90" /><di:waypoint x="410" y="162" /><bpmndi:BPMNLabel><dc:Bounds x="517" y="72" width="38" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_done_di" bpmnElement="Flow_done"><di:waypoint x="685" y="180" /><di:waypoint x="802" y="180" /><bpmndi:BPMNLabel><dc:Bounds x="718" y="186" width="52" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_other_di" bpmnElement="Flow_other"><di:waypoint x="660" y="205" /><di:waypoint x="660" y="280" /><di:waypoint x="802" y="280" /><bpmndi:BPMNLabel><dc:Bounds x="672" y="288" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
